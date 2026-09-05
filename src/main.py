@@ -2,6 +2,7 @@ import flet as ft
 import sys
 from pathlib import Path
 from interface import DataCleanerApp
+import paleta
 
 
 def caminho_recurso(nome: str) -> Path:
@@ -19,7 +20,7 @@ def main(page: ft.Page):
     page.window.width = 1280
     page.window.height = 720
     page.padding = 5
-    page.bgcolor = ft.Colors.BLUE_GREY_50
+    page.bgcolor = paleta.DARK_AMETHYST
 
     caminho_arquivo = caminho_recurso("iconeData1.ico")
     if caminho_arquivo.exists():

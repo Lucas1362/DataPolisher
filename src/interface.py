@@ -1,9 +1,11 @@
 import flet as ft
 import pandas as pd
 import tkinter as tk
+import time
 from tkinter import filedialog
 import cleaner
 import modals
+import paleta
 
 class DataCleanerApp(ft.Column):
     def __init__(self, page: ft.Page):
@@ -11,10 +13,21 @@ class DataCleanerApp(ft.Column):
         self.app_page = page  # Alterado de self.page para self.app_page
         self.data = None
         self.data_history = []
+        self.table_width = 1100
+        self.table_height = 460
+        self._resize_pending_x = 0
+        self._resize_pending_y = 0
+        self._last_resize_update = 0.0
 
         self.data_table = ft.DataTable(
             columns=[ft.DataColumn(ft.Text("Nenhum arquivo carregado"))],
-            rows=[]
+            rows=[],
+            horizontal_margin=8,
+            column_spacing=12,
+            heading_row_height=32,
+            data_row_min_height=28,
+            data_row_max_height=32,
+            divider_thickness=0.5
         )
 
         # Estrutura limpa dividida em blocos independentes
@@ -30,8 +43,8 @@ class DataCleanerApp(ft.Column):
         return ft.Container(
             content=ft.Row(
                 controls=[
-                    ft.Text("DataPolisher Studio", size=26, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_900),
-                    ft.Text("Higienização inteligente de dados", size=13, italic=True, color=ft.Colors.GREY_600),
+                    ft.Text("DataPolisher Studio", size=26, weight=ft.FontWeight.BOLD, color=paleta.PRINCETON_ORANGE),
+                    ft.Text("Higienização inteligente de dados", size=13, italic=True, color=paleta.LAVENDER_PURPLE),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN
             ),
@@ -40,34 +53,28 @@ class DataCleanerApp(ft.Column):
 
     def _build_toolbar(self):
         estilo_botao = ft.ButtonStyle(
-            shape=ft.RoundedRectangleBorder(radius=3),
-            elevation={
-                "pressed": 2,
-                "": 5,
-                "hover": 8,
-                
-            },
+            bgcolor=paleta.ROYAL_VIOLET,
+            color=paleta.LIGHT_TEXT,
+            shape=ft.RoundedRectangleBorder(radius=10),
             padding=12
         )
 
-        # Todos os botões concentrados em uma única linha (Row) com espaçamento limpo
         return ft.Container(
             content=ft.Row(
                 controls=[
                     ft.ElevatedButton("Carregar Arquivo", icon=ft.Icons.FILE_UPLOAD, on_click=self.pick_file, style=estilo_botao),
                     ft.ElevatedButton("Remover Duplicatas", icon=ft.Icons.DELETE, on_click=self.remove_duplicates, style=estilo_botao),
                     ft.ElevatedButton("Preencher Nulos", icon=ft.Icons.EDIT, on_click=lambda e: modals.open_fill_na_modal(self), style=estilo_botao),
-                    ft.ElevatedButton("Padronizar", icon="text_format", on_click=lambda e: modals.open_standardize_modal(self), style=estilo_botao),
-                    ft.ElevatedButton("Renomear Coluna", icon="edit_attributes", on_click=lambda e: modals.open_rename_modal(self), style=estilo_botao),
-                    ft.ElevatedButton("Desfazer", icon="undo", on_click=self.undo_action, style=estilo_botao),
-                    ft.ElevatedButton("Salvar", icon=ft.Icons.SAVE, bgcolor=ft.Colors.BLUE_900, color=ft.Colors.WHITE, on_click=self.save_file, style=estilo_botao),
+                    ft.ElevatedButton("Padronizar", icon=ft.Icons.TEXT_FORMAT, on_click=lambda e: modals.open_standardize_modal(self), style=estilo_botao),
+                    ft.ElevatedButton("Renomear Coluna", icon=ft.Icons.EDIT_ATTRIBUTES, on_click=lambda e: modals.open_rename_modal(self), style=estilo_botao),
+                    ft.ElevatedButton("Desfazer", icon=ft.Icons.UNDO, on_click=self.undo_action, style=estilo_botao),
+                    ft.ElevatedButton("Salvar", icon=ft.Icons.SAVE, bgcolor=paleta.PUMPKIN_SPICE, color=paleta.LIGHT_TEXT, on_click=self.save_file, style=estilo_botao),
                 ],
-                spacing=2,
+                spacing=8,
                 alignment=ft.MainAxisAlignment.START,
-                
-                wrap=True # Garante que se faltar espaço, eles quebram para a linha de baixo automaticamente em vez de dar erro
+                wrap=True
             ),
-            padding=5
+            padding=10
         )
 
     def _build_table(self):
@@ -83,14 +90,65 @@ class DataCleanerApp(ft.Column):
             expand=True
         )
 
-        return ft.Container(
-            content=tabela_com_scroll,
-            bgcolor=ft.Colors.WHITE,
-            border_radius=15,
-            padding=15,
-            expand=True, # O retângulo expande apenas aqui, sem afetar o topo
-            shadow=ft.BoxShadow(blur_radius=10, color=ft.Colors.BLACK12)
+        resize_handle = ft.GestureDetector(
+            content=ft.Container(
+                width=18,
+                height=18,
+                bgcolor=paleta.AMBER_GLOW,
+                border_radius=3,
+                tooltip="Arraste para redimensionar",
+            ),
+            mouse_cursor=ft.MouseCursor.RESIZE_DOWN_RIGHT,
+            drag_interval=16,
+            on_pan_update=self._resize_table,
+            on_pan_end=self._finish_resize,
         )
+
+        self.table_panel = ft.Container(
+            content=ft.Stack(
+                controls=[
+                    tabela_com_scroll,
+                    ft.Container(content=resize_handle, right=0, bottom=0),
+                ],
+                expand=True,
+            ),
+            bgcolor=paleta.TABLE_BACKGROUND,
+            border_radius=8,
+            padding=4,
+            height=self.table_height,
+            width=self.table_width,
+            animate=ft.Animation(50, ft.AnimationCurve.LINEAR),
+            shadow=ft.BoxShadow(blur_radius=4, color=paleta.SHADOW)
+        )
+        return self.table_panel
+
+    def _resize_table(self, event):
+        delta = event.local_delta
+        self._resize_pending_x += delta.x
+        self._resize_pending_y += delta.y
+
+        self._apply_pending_resize()
+
+    def _finish_resize(self, event):
+        self._apply_pending_resize(force=True)
+
+    def _apply_pending_resize(self, force=False):
+        if self._resize_pending_x == 0 and self._resize_pending_y == 0:
+            return
+
+        now = time.monotonic()
+        if not force and now - self._last_resize_update < (1 / 30):
+            return
+
+        self.table_width = max(640, min(1400, self.table_width + self._resize_pending_x))
+        self.table_height = max(280, min(720, self.table_height + self._resize_pending_y))
+        self._resize_pending_x = 0
+        self._resize_pending_y = 0
+        self._last_resize_update = now
+
+        self.table_panel.width = self.table_width
+        self.table_panel.height = self.table_height
+        self.table_panel.update()
 
     def pick_file(self, _):
         root = tk.Tk()
@@ -134,22 +192,38 @@ class DataCleanerApp(ft.Column):
                 self.show_snack_bar(f"Erro ao salvar arquivo: {exc}")
 
     def load_file_path(self, file_path):
-        try:
-            extension = file_path.lower().rsplit(".", 1)[-1]
-            if extension == "csv":
-                self.data = pd.read_csv(file_path)
-            elif extension in ("xlsx", "xls"):
-                self.data = pd.read_excel(file_path)
-            elif extension == "ods":
-                self.data = pd.read_excel(file_path, engine="odf")
-            elif extension == "json":
-                self.data = pd.read_json(file_path)
-            else:
-                raise ValueError("Formato de arquivo não suportado")
+        if not file_path or not str(file_path).strip():
+            self.show_snack_bar("Nenhum arquivo foi selecionado.")
+            return
 
+        extension = file_path.lower().rsplit(".", 1)[-1] if "." in file_path else ""
+        supported_extensions = {"csv", "xlsx", "xls", "ods", "json"}
+        if extension not in supported_extensions:
+            self.show_snack_bar("Formato não suportado. Use CSV, Excel, ODS ou JSON.")
+            return
+
+        try:
+            if extension == "csv":
+                loaded_data = pd.read_csv(file_path)
+            elif extension in ("xlsx", "xls"):
+                loaded_data = pd.read_excel(file_path)
+            elif extension == "ods":
+                loaded_data = pd.read_excel(file_path, engine="odf")
+            elif extension == "json":
+                loaded_data = pd.read_json(file_path)
+
+            if loaded_data.empty or len(loaded_data.columns) == 0:
+                self.show_snack_bar("O arquivo está vazio ou não contém dados.")
+                return
+
+            self.data = loaded_data
             self.data_history = []
             self.update_table_view()
             self.show_snack_bar("Arquivo carregado com sucesso!")
+        except pd.errors.EmptyDataError:
+            self.show_snack_bar("O arquivo está vazio ou não contém dados.")
+        except (OSError, UnicodeDecodeError, ValueError, ImportError):
+            self.show_snack_bar("Não foi possível ler o arquivo. Ele pode estar corrompido ou inválido.")
         except Exception as exc:
             self.show_snack_bar(f"Erro ao ler arquivo: {exc}")
 
@@ -157,12 +231,12 @@ class DataCleanerApp(ft.Column):
         if self.data is not None:
             preview_data = self.data.head(100)
             columns = [
-                ft.DataColumn(ft.Text(str(col), weight=ft.FontWeight.BOLD))
+                ft.DataColumn(ft.Text(str(col), size=12, weight=ft.FontWeight.BOLD))
                 for col in preview_data.columns
             ]
             self.data_table.columns = columns or [ft.DataColumn(ft.Text("Nenhum dado"))]
             self.data_table.rows = [
-                ft.DataRow(cells=[ft.DataCell(ft.Text(str(val))) for val in row])
+                ft.DataRow(cells=[ft.DataCell(ft.Text(str(val), size=12)) for val in row])
                 for row in preview_data.values
             ]
             self.app_page.update()

@@ -1,5 +1,20 @@
 import flet as ft
 import cleaner
+import paleta
+
+
+def _close_dialog(app, dialog):
+    dialog.open = False
+    page = getattr(app, "app_page", None)
+    update = getattr(page, "update", None)
+    if not callable(update):
+        return
+
+    try:
+        update()
+    except (AttributeError, RuntimeError):
+        pass
+
 
 def open_standardize_modal(app):
     if app.data is None:
@@ -30,14 +45,14 @@ def open_standardize_modal(app):
         close_dialog(e)
 
     def close_dialog(e):
-        app.app_page.pop_dialog()
+        _close_dialog(app, dialog)
 
     dialog = ft.AlertDialog(
         title=ft.Text("Padronizar Dados", weight=ft.FontWeight.BOLD),
         content=ft.Column([ft.Text("Escolha a coluna e o estilo de texto desejado:"), col_dropdown, case_dropdown], tight=True),
         actions=[
             ft.TextButton("Cancelar", on_click=close_dialog),
-            ft.ElevatedButton("Aplicar", on_click=apply, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE)
+            ft.ElevatedButton("Aplicar", on_click=apply, bgcolor=paleta.HARVEST_ORANGE, color=paleta.LIGHT_TEXT)
         ],
     )
     app.app_page.show_dialog(dialog)
@@ -66,14 +81,14 @@ def open_rename_modal(app):
         close_dialog(e)
 
     def close_dialog(e):
-        app.app_page.pop_dialog()
+        _close_dialog(app, dialog)
 
     dialog = ft.AlertDialog(
         title=ft.Text("Renomear Coluna", weight=ft.FontWeight.BOLD),
         content=ft.Column([col_dropdown, new_name_field], tight=True),
         actions=[
             ft.TextButton("Cancelar", on_click=close_dialog),
-            ft.ElevatedButton("Salvar", on_click=apply, bgcolor=ft.Colors.BLUE_900, color=ft.Colors.WHITE)
+            ft.ElevatedButton("Salvar", on_click=apply, bgcolor=paleta.ROYAL_VIOLET, color=paleta.LIGHT_TEXT)
         ],
     )
     app.app_page.show_dialog(dialog)
@@ -105,14 +120,14 @@ def open_fill_na_modal(app):
         close_dialog(e)
 
     def close_dialog(e):
-        app.app_page.pop_dialog()
+        _close_dialog(app, dialog)
 
     dialog = ft.AlertDialog(
         title=ft.Text("Preencher Nulos", weight=ft.FontWeight.BOLD),
         content=ft.Column([col_dropdown, value_field], tight=True),
         actions=[
             ft.TextButton("Cancelar", on_click=close_dialog),
-            ft.ElevatedButton("Aplicar", on_click=apply, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE)
+            ft.ElevatedButton("Aplicar", on_click=apply, bgcolor=paleta.HARVEST_ORANGE, color=paleta.LIGHT_TEXT)
         ],
     )
     app.app_page.show_dialog(dialog)
