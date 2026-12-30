@@ -1,0 +1,23 @@
+[project]
+name = "datapolisher"
+version = "1.0.0"
+description = "DataPolisher Studio - Higienização visual de bases de dados com Flet e Pandas"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flet>=1.0.0",
+    "flet-dropzone>=0.4.0",
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
+    "odfpy>=1.4.0",
+]
+
+[tool.flet]
+org = "com.datapolisher"
+product = "DataPolisher Studio"
+company = "DataPolisher"
+copyright = "Copyright (C) 2026 DataPolisher"
+
+[tool.flet.app]
+path = "src"
+module = "main"

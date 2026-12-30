@@ -1,6 +1,5 @@
 pandas
 flet
-customtkinter
+flet-dropzone
 openpyxl
 odfpy
-tkinterdnd2

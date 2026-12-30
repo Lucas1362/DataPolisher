@@ -1,6 +1,8 @@
-import flet as ft
 import sys
 from pathlib import Path
+
+import flet as ft
+
 from interface import DataCleanerApp
 import paleta
 
@@ -17,16 +19,20 @@ def caminho_recurso(nome: str) -> Path:
 def main(page: ft.Page):
     page.title = "DataPolisher Studio"
     page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme = ft.Theme(color_scheme_seed=paleta.LIGHT_THEME["ACCENT_PRIMARY"])
+    page.dark_theme = ft.Theme(color_scheme_seed=paleta.DARK_THEME["ACCENT_PRIMARY"])
     page.window.width = 1280
-    page.window.height = 720
-    page.padding = 5
-    page.bgcolor = paleta.DARK_AMETHYST
+    page.window.height = 760
+    page.window.min_width = 960
+    page.window.min_height = 600
+    page.padding = 0
+    page.spacing = 0
+    page.bgcolor = paleta.BG_APP
 
     caminho_arquivo = caminho_recurso("iconeData1.ico")
     if caminho_arquivo.exists():
         page.window.icon = str(caminho_arquivo)
 
-    # Instancia a interface e joga na tela (sem tentar puxar pickers antigos)
     app = DataCleanerApp(page)
     page.add(app)
 
