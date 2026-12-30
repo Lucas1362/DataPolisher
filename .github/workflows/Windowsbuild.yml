@@ -41,7 +41,7 @@ jobs:
 
     - name: Empacotar Aplicativo Portátil (Flet + Dropzone)
       run: |
-        flet build windows --project datapolisher --product "DataPolisher Studio" --build-version 2.0.0
+        flet build windows --project datapolisher --product "DataPolisher Studio" --build-version 2.0.1
 
     - name: Compactar Build Portátil
       shell: pwsh

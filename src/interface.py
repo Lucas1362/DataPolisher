@@ -54,14 +54,19 @@ class DataCleanerApp(ft.Stack):
         self,
         page: ft.Page,
         session: Optional[DataSession] = None,
-        open_file_dialog: Callable[[], str] = data_io.pick_open_file_dialog,
-        save_file_dialog: Callable[[], str] = data_io.pick_save_file_dialog,
+        open_file_dialog: Optional[Callable[[], str]] = None,
+        save_file_dialog: Optional[Callable[[], str]] = None,
     ):
         super().__init__(expand=True)
         self.app_page = page
         self.session = session if session is not None else DataSession()
         self._open_file_dialog = open_file_dialog
         self._save_file_dialog = save_file_dialog
+
+        # Seletor nativo do Flet (sem dependência de tkinter, 100% compatível com flet build)
+        self.file_picker = ft.FilePicker()
+        if hasattr(self.app_page, "services") and self.file_picker not in self.app_page.services:
+            self.app_page.services.append(self.file_picker)
 
         # Estado visual e de modelagem (foco principal na tabela)
         self.is_dark_mode = False
@@ -1382,16 +1387,49 @@ class DataCleanerApp(ft.Stack):
             return False
         return True
 
-    def pick_file(self, _):
-        file_path = self._open_file_dialog()
-        if file_path:
-            self.load_file_path(file_path)
+    async def pick_file(self, _):
+        try:
+            if self._open_file_dialog is not None:
+                file_path = self._open_file_dialog()
+                if file_path:
+                    self.load_file_path(file_path)
+                return
 
-    def save_file(self, _):
+            picked_files = await self.file_picker.pick_files(
+                dialog_title="Selecione o arquivo de dados",
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["csv", "xlsx", "xls", "ods", "json"],
+                allow_multiple=False,
+            )
+            if not picked_files:
+                return
+
+            first = picked_files[0]
+            if getattr(first, "path", None):
+                self.load_file_path(first.path)
+            elif getattr(first, "bytes", None):
+                self.load_file_bytes(getattr(first, "name", "arquivo.csv"), first.bytes)
+        except Exception as exc:
+            self.show_snack_bar(f"Erro ao abrir seletor de arquivos: {exc}")
+
+    async def save_file(self, _):
         if not self._require_loaded_data():
             return
 
-        file_path = self._save_file_dialog()
+        try:
+            if self._save_file_dialog is not None:
+                file_path = self._save_file_dialog()
+            else:
+                file_path = await self.file_picker.save_file(
+                    dialog_title="Salvar dados limpos",
+                    file_name="dados_limpos.csv",
+                    file_type=ft.FilePickerFileType.CUSTOM,
+                    allowed_extensions=["csv", "xlsx"],
+                )
+        except Exception as exc:
+            self.show_snack_bar(f"Erro ao abrir janela de salvamento: {exc}")
+            return
+
         if not file_path:
             return
 

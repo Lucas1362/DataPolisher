@@ -1,3 +1,4 @@
+import asyncio
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ class FakePage:
 
     def __init__(self):
         self.overlay = []
+        self.services = []
         self.dialogs = []
         self.update_calls = 0
 
@@ -194,7 +196,7 @@ class FletInterfaceTestCase(unittest.TestCase):
             self.assertTrue(app.undo_button.disabled)
             self.assertTrue(app.btn_remove_duplicates.disabled)
 
-            app.pick_file(None)
+            asyncio.run(app.pick_file(None))
             self.assertFalse(app.empty_state_view.visible)
             self.assertTrue(app.table_card_view.visible)
             self.assertFalse(app.save_button.disabled)
@@ -268,10 +270,36 @@ class FletInterfaceTestCase(unittest.TestCase):
         app.open_fill_na_dialog(None)
         app.open_standardization_check_dialog(None)
         app.open_columns_dialog(None)
-        app.save_file(None)
+        asyncio.run(app.save_file(None))
 
         self.assertEqual(len(page.dialogs), 0)
         self.assertEqual(len(page.overlay), 1)
+
+    def test_native_flet_file_picker_registers_on_services_and_loads_saves(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            src_csv = Path(tmp_dir) / "entrada.csv"
+            out_csv = Path(tmp_dir) / "saida.csv"
+            pd.DataFrame({"nome": ["Ana"], "valor": [42]}).to_csv(src_csv, index=False)
+
+            page = FakePage()
+            app = DataCleanerApp(page)
+            self.assertIn(app.file_picker, page.services)
+
+            async def fake_pick_files(**kwargs):
+                return [ft.FilePickerFile(id=1, name="entrada.csv", path=str(src_csv), size=20)]
+
+            async def fake_save_file(**kwargs):
+                return str(out_csv)
+
+            app.file_picker.pick_files = fake_pick_files
+            app.file_picker.save_file = fake_save_file
+
+            asyncio.run(app.pick_file(None))
+            self.assertTrue(app.table_card_view.visible)
+            self.assertEqual(app.file_badge_text.value, "entrada.csv")
+
+            asyncio.run(app.save_file(None))
+            self.assertTrue(out_csv.exists())
 
     def test_theme_toggle_sidebar_collapse_and_mouse_drag_resize(self):
         page = FakePage()

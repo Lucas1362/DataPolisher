@@ -105,39 +105,3 @@ def save_dataframe(data: pd.DataFrame, file_path: str) -> None:
             data.to_csv(path_str, index=False)
     except Exception as exc:
         raise DataIOError(f"Erro ao salvar arquivo: {exc}") from exc
-
-
-def pick_open_file_dialog() -> str:
-    """Abre o seletor nativo de arquivos do sistema para leitura."""
-    import tkinter as tk
-    from tkinter import filedialog
-
-    root = tk.Tk()
-    root.withdraw()
-    root.attributes("-topmost", True)
-    try:
-        return filedialog.askopenfilename(
-            title="Selecione o arquivo de dados",
-            filetypes=[("Planilhas e Dados", "*.csv *.xlsx *.xls *.ods *.json")],
-        )
-    finally:
-        root.destroy()
-
-
-def pick_save_file_dialog() -> str:
-    """Abre o seletor nativo de arquivos do sistema para salvamento."""
-    import tkinter as tk
-    from tkinter import filedialog
-
-    root = tk.Tk()
-    root.withdraw()
-    root.attributes("-topmost", True)
-    try:
-        return filedialog.asksaveasfilename(
-            defaultextension=".csv",
-            title="Salvar dados limpos",
-            initialfile="dados_limpos.csv",
-            filetypes=[("CSV", "*.csv"), ("Excel", "*.xlsx")],
-        )
-    finally:
-        root.destroy()

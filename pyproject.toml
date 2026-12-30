@@ -1,6 +1,6 @@
 [project]
 name = "datapolisher"
-version = "2.0.0"
+version = "2.0.1"
 description = "DataPolisher Studio - Higienização visual de bases de dados com Flet e Pandas"
 readme = "README.md"
 requires-python = ">=3.10"
